@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>台新 Richart 卡回饋查詢</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--ink:#1c2230;--sub:#5d6678;--line:#dde0e7;--red:#c8102e}
+@media(prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#e9ecf2;--sub:#9ca5b6;--line:#303744;--red:#ff6b7f}}
+body{margin:0 auto;max-width:720px;padding:20px 16px;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif}
+h1{font-size:1.5rem;margin:0}small,.sub{color:var(--sub)}
+input{box-sizing:border-box;width:100%;font:inherit;font-size:1.15rem;padding:12px 14px;margin:14px 0;border:2px solid var(--red);border-radius:8px;background:var(--card);color:var(--ink)}
+.r{display:flex;gap:14px;background:var(--card);border-bottom:1px solid var(--line);padding:12px}
+.rate{flex:0 0 4.5em;font-size:1.4rem;font-weight:700;color:var(--red)}
+.old{opacity:.5}details{margin-top:18px}
+</style>
+<h1>台新 Richart 卡回饋查詢</h1>
+<div class="sub">輸入店名、品牌或類別，看該切哪個方案</div>
+<input id="q" type="search" placeholder="例如：蝦皮、全家、高鐵、手搖飲" aria-label="搜尋通路">
+<div id="out" aria-live="polite"></div>
+<details open><summary>使用前必看</summary><ul>
+<li>指定回饋需在 Richart Life App 切到該方案，每天限切一次；切錯只有一般消費 0.3%（排除項目則沒有）。</li>
+<li>未設定台新帳戶自動扣繳卡費，切換刷最高 1.3%（新戶核卡 60 天內不受限）。</li>
+<li>每期加碼消費上限：永久信用額度＋30 萬元。</li>
+<li>LINE Pay 只適用 Chill刷、Pay著刷、假日刷；全盈+Pay 只適用 Pay著刷、假日刷。街口、全支付等不適用加碼。</li>
+<li>Chill刷：本檔至 2026/12/31，下一檔 2027/1/1–3/31（通路與回饋率沿用本檔清單，請以新公告核對）。其他方案：2026/7/1–2027/12/31。</li>
+</ul></details>
+<p><small>資料整理自<a href="https://www.taishinbank.com.tw/TSB/personal/credit/intro/overview/future/ab46dfa7-5d88-11f1-b50f-0050568c09e3">台新銀行官網</a>（擷取版本：2026/10/26）。回饋為台新 Point，實際條件以官網公告為準。</small></p>
+<script>
+// [方案, 類別, 回饋%, 通路(|後為別名), 提醒]
+const D=[
+["Chill刷","聚會餐飲酒吧",10,"詹記麻辣火鍋,萬客什鍋,海底撈,屋馬燒肉,茶六燒肉堂,新村站著吃,燒肉政宗,碳佐麻里,雞湯大叔,gonna共樂遊,BRUN不然,CAFE ACME,The Antipodean,貳樓,樂子 the Diner,Fake Sober,Draft Land,臺虎精釀|台虎,ABV,Bar TCRC,Bar Home,Phowa,MOONROCK,台灣代駕,Motodomo愛車管家"],
+["Chill刷","手搖飲咖啡",10,"50嵐|五十嵐,得正,五桐號,龜記,UG TEA,叮哥茶飲,CAFE!N|cafein,%Arabica,COMPOSE COFFEE"],
+["Chill刷","約會餐廳",5,"饗饗INPARADISE,NAGOMI"],
+["Chill刷","追星娛樂",5,"WEVERSE,K-MONSTAR,微樂客,五大唱片,仙女樹,FANME,NOL"],
+["Chill刷","追劇閱讀",5,"巴哈姆特|動畫瘋,BOOK WALKER,Animate|安利美特,樂天KOBO,Readmoo讀墨,Netflix|網飛,Disney+|迪士尼,愛爾達"],
+["Chill刷","數位購物",5,"Pinkoi"],
+["Chill刷","3C與網購",3.3,"Apple直營|蘋果,Studio A,Straight A,DJI,Insta360,GoPro,蝦皮|shopee,淘寶,酷澎|coupang,Uber Eats|ubereats"],
+["Chill刷","營養健身",5,"好好生醫,POPCARE好在乎,營養師輕食,VITABOX,MYPROTEIN,UrMart優馬,Anytime Fitness,健身工廠,World Gym|世界健身,Hypercore超核心,KX PILATES,虎鐵健身,17FIT"],
+["Chill刷","運動品牌",5,"Adidas|愛迪達,New Balance,PUMA,Onitsuka Tiger|鬼塚虎,Nike,HOKA,Salomon,lululemon"],
+["Pay著刷","台新Pay／台新Pay+",3.8,"全家,7-11|小七|711|統一超商,新光三越,Richart Mart,康是美,IKEA|宜家,NET,神腦,燦坤,全國電子,麥當勞,美廉社,大樹藥局,日本LAWSON,BicCamera,韓國GS25,DAISO|大創","限用台新Pay／Pay+付款；超商單筆上限 3,000 元"],
+["Pay著刷","行動支付",2.3,"LINE Pay|linepay,全盈+Pay|全盈","限臺灣、新臺幣交易"],
+["天天刷","超商（限台新Pay）",3.3,"全家,7-11|小七|711|統一超商","限台新Pay，單筆上限 3,000 元"],
+["天天刷","日常採買",3.3,"萬家福,樂家康,大買家,唐吉訶德|唐吉軻德|驚安,LOPIA,智生活"],
+["天天刷","交通",3.3,"臺鐵|台鐵|火車,高鐵,台灣大車隊|計程車,LINEGO,Yoxi,Uber,台灣Bolt","叫車限臺灣、新臺幣交易"],
+["天天刷","加油充電停車",3.3,"中油直營,全國加油,全國特急電,EVOASIS源點,EVALUE華城,USPACE,Autopass車麻吉"],
+["天天刷","藥妝藥局",3.3,"寶雅,康是美,屈臣氏,杏一醫療,大樹藥局,丁丁藥局,佑全藥妝,健康人生藥局","藥品等部分品項不回饋"],
+["大筆刷","百貨",3.3,"新光三越|skm,遠東百貨,SOGO,漢神,微風,台北101,遠東巨城,南紡,誠品生活,京站,三創,夢時代,統一時代,中友,LaLaport","百貨錢包付款不加碼（skm pay 除外）"],
+["大筆刷","Outlet與居家",3.3,"MITSUI OUTLET|三井,華泰名品城,SKM Park,IKEA|宜家,特力屋,HOLA,宜得利,瑪黑家居"],
+["大筆刷","服飾",3.3,"UNIQLO,GU,ZARA,NET,lululemon"],
+["好饗刷","全臺餐飲",3.3,"餐廳|餐飲|吃飯,王品瘋Pay","依收單行業別認定；不含餐券、酒吧、百貨內餐廳等"],
+["好饗刷","外送票券",3.3,"Uber Eats|ubereats,Foodpanda|熊貓,拓元,KKTIX,年代售票,寬宏,OPENTIX,FunNow","限臺灣、新臺幣交易"],
+["好饗刷","飯店與KTV",3.3,"晶華,雲朗,萬豪,喜來登,煙波,老爺,福華,漢來,君悅,洲際,寒沐,錢櫃,好樂迪,ONCOR,sing!go,享溫馨","限指定館別；不含住宿券、餐券"],
+["數趣刷","網購",3.3,"蝦皮|shopee,momo,酷澎|coupang,PChome,淘寶,Amazon|亞馬遜,東森,博客來,Richart Mart,PayEasy,iHerb,SHEIN,Farfetch,Olive Young"],
+["數趣刷","課程遊戲AI",3.3,"知識衛星,AmazingTalker,TutorABC,Hahow,PressPlay,MyCard,遊戲橘子,Steam,PlayStation,Nintendo|任天堂,Netflix|網飛,Disney+|迪士尼,ChatGPT,Notion,Canva,Perplexity,Claude"],
+["玩旅刷","海外",3.3,"海外消費|國外|日本|韓國,Uber,Grab,SUICA,ICOCA,PASMO,WOWPASS,AIRSIM","限外幣或非臺灣交易"],
+["玩旅刷","航空",3.3,"中華航空|華航,長榮航空,星宇航空,台灣虎航,國泰航空,華信航空,立榮航空,樂桃,阿聯酋,亞洲航空|AirAsia,酷航,捷星,新加坡航空,日本航空|JAL,越捷","限官網或航空公司直接購票"],
+["玩旅刷","訂房與旅行社",3.3,"Klook,KKday,Agoda,Booking.com,Trip.com,Airbnb,Hotels.com,Expedia,雄獅,易遊網,東南旅遊,可樂旅遊,長汎,五福,喜鴻,易飛,燦星,加利利,鳳凰,山富,行健"],
+["假日刷","國定例假日",2,"不限通路|假日|週末","一般消費排除項目不回饋"],
+["保費（免切換）","一次付清",1.3,"保費|保險","不含投資型、躉繳、國外保險等"],
+["一般消費","不限通路",0.3,"一般消費","排除四大超商、繳稅費等"]];
+const norm=s=>s.toLowerCase().replace(/\s/g,"").replace(/臺/g,"台");
+const ended=new Date()>=new Date("2027-04-01T00:00:00+08:00");
+function show(){
+ const k=norm(q.value);
+ let hits=D.map(([p,c,r,m,n])=>{
+  const items=m.split(",");
+  const found=!k||norm(p+c).includes(k)?items:items.filter(x=>norm(x).includes(k));
+  return found.length&&{p,c,r,n,names:found.map(x=>x.split("|")[0]),old:ended&&p=="Chill刷"}
+ }).filter(Boolean).sort((a,b)=>a.old-b.old||b.r-a.r);
+ const row=h=>`<div class="r${h.old?" old":""}"><div class="rate">${h.r}%</div><div><b>${h.p}</b>｜${h.c}${h.old?"（已到期）":""}${h.p=="Chill刷"?"（至 2027/3/31）":""}<br>${h.names.join("、")}${h.n?`<br><small>${h.n}</small>`:""}</div></div>`;
+ out.innerHTML=hits.length?hits.map(row).join(""):"<p><b>指定通路清單中找不到這個關鍵字。</b><br>可換個寫法再查。若不屬於指定通路：一般消費 0.3%；節假日切假日刷 2%（排除項目除外）。</p>";
+}
+q.oninput=show;show();
+</script>
+</html>
